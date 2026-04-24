@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CVA Platform OS - Strategic Access Management</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #1a202c; }
+        .navbar { background: linear-gradient(135deg, #0a3d62 0%, #1e6f5c 100%); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; position: sticky; top: 0; z-index: 100; }
+        .logo h1 { font-size: 1.5rem; font-weight: 700; }
+        .logo p { font-size: 0.7rem; opacity: 0.8; }
+        .nav-links { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .nav-links a { color: white; text-decoration: none; padding: 0.5rem 1rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; font-weight: 500; }
+        .nav-links a:hover { background: rgba(255,255,255,0.2); }
+        .nav-links a.active { background: #1e6f5c; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .kpi-card { background: white; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .kpi-card:hover { transform: translateY(-2px); }
+        .kpi-label { color: #64748b; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; margin-bottom: 0.5rem; }
+        .kpi-value { font-size: 2rem; font-weight: 800; }
+        .kpi-trend { font-size: 0.7rem; margin-top: 0.5rem; color: #10b981; }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+        .chart-card { background: white; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .chart-title { font-weight: 700; font-size: 1rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid #e2e8f0; color: #0a3d62; }
+        .inventory-section { background: white; border-radius: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow: hidden; }
+        .section-header { padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; background: #f8fafc; }
+        .section-header h2 { font-size: 1.1rem; font-weight: 700; color: #0a3d62; }
+        .filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        .filter-btn { padding: 0.375rem 1rem; border: 1px solid #e2e8f0; background: white; border-radius: 2rem; cursor: pointer; font-size: 0.75rem; font-weight: 500; }
+        .filter-btn:hover, .filter-btn.active { background: #0a3d62; color: white; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+        th { text-align: left; padding: 1rem; background: #f8fafc; font-weight: 700; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 0.75rem 1rem; border-bottom: 1px solid #e2e8f0; }
+        .status-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 2rem; font-size: 0.7rem; font-weight: 600; }
+        .status-Not-Started { background: #e2e8f0; color: #475569; }
+        .status-In-Progress { background: #fef3c7; color: #92400e; }
+        .status-QA { background: #dbeafe; color: #1e40af; }
+        .status-Released { background: #d1fae5; color: #065f46; }
+        .priority-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 2rem; font-size: 0.7rem; font-weight: 600; }
+        .priority-P1 { background: #fee2e2; color: #dc2626; }
+        .priority-P2 { background: #fff3e3; color: #ea580c; }
+        .page { display: none; }
+        .page.active-page { display: block; }
+        .table-container { overflow-x: auto; }
+        @media (max-width: 768px) { .navbar { flex-direction: column; text-align: center; } .container { padding: 1rem; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo"><h1>CVA Platform OS</h1><p>Corporate Value & Access</p></div>
+        <div class="nav-links">
+            <a onclick="showPage('dashboard')" class="active" id="nav-dashboard">📊 Dashboard</a>
+            <a onclick="showPage('inventory')" id="nav-inventory">📋 Inventory</a>
+            <a onclick="showPage('npv')" id="nav-npv">💰 NPV Engine</a>
+            <a onclick="showPage('agon')" id="nav-agon">🏆 AGON Scoring</a>
+            <a onclick="showPage('meridian')" id="nav-meridian">⭐ MERIDIAN Score</a>
+            <a onclick="showPage('killzone')" id="nav-killzone">⚠️ Kill Zone</a>
+        </div>
+    </nav>
+    <div class="container">
+        <!-- DASHBOARD PAGE -->
+        <div id="dashboard-page" class="page active-page">
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-label">Total Items</div><div class="kpi-value" id="totalItems">129</div><div class="kpi-trend">All 129 items tracked</div></div>
+                <div class="kpi-card"><div class="kpi-label">Released</div><div class="kpi-value" id="releasedItems">12</div><div class="kpi-trend">✅ Ready for deployment</div></div>
+                <div class="kpi-card"><div class="kpi-label">Completion</div><div class="kpi-value" id="completionRate">9%</div><div class="kpi-trend">Target: 100%</div></div>
+                <div class="kpi-card"><div class="kpi-label">P1 Critical</div><div class="kpi-value" id="p1Count">45</div><div class="kpi-trend">Immediate attention</div></div>
+                <div class="kpi-card"><div class="kpi-label">MERIDIAN Score</div><div class="kpi-value" id="meridianScore">77.4</div><div class="kpi-trend" id="meridianRating">PREMIER</div></div>
+                <div class="kpi-card"><div class="kpi-label">NPV at Risk</div><div class="kpi-value" id="npvAtRisk">€1,230M</div><div class="kpi-trend">Kill Zone > €100M</div></div>
+            </div>
+            <div class="charts-grid">
+                <div class="chart-card"><div class="chart-title">📈 Status Distribution</div><canvas id="statusChart" height="200"></canvas></div>
+                <div class="chart-card"><div class="chart-title">🎯 Priority Distribution</div><canvas id="priorityChart" height="200"></canvas></div>
+            </div>
+            <div class="chart-card"><div class="chart-title">📡 AGON 8-Domain Radar</div><canvas id="agonRadarChart" height="250"></canvas></div>
+        </div>
+
+        <!-- INVENTORY PAGE -->
+        <div id="inventory-page" class="page">
+            <div class="inventory-section">
+                <div class="section-header"><h2>📋 Master Inventory (129 Items)</h2>
+                    <div class="filters">
+                        <button class="filter-btn active" onclick="filterStatus('all')">All</button>
+                        <button class="filter-btn" onclick="filterStatus('Not Started')">Not Started</button>
+                        <button class="filter-btn" onclick="filterStatus('In Progress')">In Progress</button>
+                        <button class="filter-btn" onclick="filterStatus('Released')">Released</button>
+                    </div>
+                </div>
+                <div class="table-container"><table id="inventoryTable"><thead><tr><th>ItemID</th><th>Layer</th><th>Module</th><th>Element</th><th>Status</th><th>Owner</th><th>Priority</th></tr></thead><tbody id="inventoryTableBody"></tbody></table></div>
+            </div>
+        </div>
+
+        <!-- NPV PAGE -->
+        <div id="npv-page" class="page">
+            <div class="chart-card">
+                <div class="chart-title">💰 Access-Weighted NPV Analysis</div>
+                <div class="table-container"><table><thead><tr><th>Asset</th><th>Therapy</th><th>Gross NPV</th><th>Access-Weighted</th><th>NPV at Risk</th><th>Status</th></tr></thead><tbody id="npvTableBody"></tbody></table></div>
+            </div>
+        </div>
+
+        <!-- AGON PAGE -->
+        <div id="agon-page" class="page">
+            <div class="chart-card">
+                <div class="chart-title">🏆 AGON Competitive Scores</div>
+                <div class="table-container"><table><thead><tr><th>Domain</th><th>Roche</th><th>Abbott</th><th>Siemens</th><th>Industry</th></tr></thead><tbody id="agonTableBody"></tbody></table></div>
+            </div>
+        </div>
+
+        <!-- MERIDIAN PAGE -->
+        <div id="meridian-page" class="page">
+            <div class="chart-card">
+                <div class="chart-title">⭐ MERIDIAN Score Details</div>
+                <div class="table-container"><table><thead></td><th>Dimension</th><th>Score</th><th>Weight</th><th>Contribution</th></tr></thead><tbody id="meridianTableBody"></tbody></table></div>
+                <div style="margin-top:1rem; padding:1rem; background:#f0fdf4; border-radius:0.75rem;"><strong>Overall Score: 77.4 (PREMIER)</strong> - Above industry average</div>
+            </div>
+        </div>
+
+        <!-- KILL ZONE PAGE -->
+        <div id="killzone-page" class="page">
+            <div class="chart-card">
+                <div class="chart-title">⚠️ Kill Zone Register</div>
+                <div class="table-container"><table><thead><tr><th>Asset</th><th>NPV at Risk</th><th>Classification</th><th>Intervention</th><th>Owner</th></tr></thead><tbody id="killZoneTableBody"></tbody></table></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Inventory Data (key examples)
+        const inventoryData = [
+            { id: "M1-001", layer: "MERIDIAN M1", module: "M1.1", element: "Pipeline Asset Registry", status: "In Progress", owner: "Head of Access", priority: "P1" },
+            { id: "M1-002", layer: "MERIDIAN M1", module: "M1.1", element: "Probability Distribution Framework", status: "Not Started", owner: "HEOR Director", priority: "P1" },
+            { id: "M1-003", layer: "MERIDIAN M1", module: "M1.1", element: "Benchmark Library", status: "Not Started", owner: "Market Access Intel", priority: "P2" },
+            { id: "M1-012", layer: "MERIDIAN M1", module: "M1.2", element: "Kill Zone ID Methodology", status: "Released", owner: "Head of Access", priority: "P1" },
+            { id: "M1-013", layer: "MERIDIAN M1", module: "M1.2", element: "Kill Zone Classification Engine", status: "Released", owner: "Access Analytics", priority: "P1" },
+            { id: "AGON-1-001", layer: "AGON", module: "AGON-1", element: "Benchmark Set Protocol", status: "Released", owner: "Market Access Intel", priority: "P1" },
+            { id: "AGON-1-002", layer: "AGON", module: "AGON-1", element: "8-Domain Scoring Rubric", status: "Released", owner: "Head of Access", priority: "P1" },
+            { id: "DDS-A-001", layer: "DDS", module: "DDS-A", element: "Sub-Component Rubric", status: "Released", owner: "Head of Access", priority: "P1" },
+            { id: "DDS-A-002", layer: "DDS", module: "DDS-A", element: "Composite Score Model", status: "Released", owner: "Senior Health Economist", priority: "P1" },
+        ];
+
+        // NPV Assets Data
+        const npvAssets = [
+            { name: "Elecsys Alzheimer's Assay", therapy: "Neurology", gross: 2500, weighted: 1690, atRisk: 810, status: "Kill Zone" },
+            { name: "Navify Clinical Support", therapy: "Digital Health", gross: 1200, weighted: 900, atRisk: 300, status: "High Watch" },
+            { name: "Cobas SARS-CoV-2 Test", therapy: "Infectious Disease", gross: 800, weighted: 680, atRisk: 120, status: "Monitor" }
+        ];
+
+        // AGON Domain Data
+        const agonData = [
+            { domain: "HTA Evidence Generation", roche: 82, abbott: 85, siemens: 70, industry: 75 },
+            { domain: "HTA Body Engagement", roche: 75, abbott: 80, siemens: 68, industry: 70 },
+            { domain: "Pricing Strategy", roche: 65, abbott: 70, siemens: 55, industry: 62 },
+            { domain: "Market Intelligence", roche: 70, abbott: 75, siemens: 60, industry: 68 },
+            { domain: "Payer Engagement", roche: 68, abbott: 72, siemens: 58, industry: 65 },
+            { domain: "Formulary Access", roche: 72, abbott: 75, siemens: 62, industry: 68 },
+            { domain: "Access Regulatory", roche: 80, abbott: 82, siemens: 72, industry: 75 },
+            { domain: "Access Leadership", roche: 78, abbott: 75, siemens: 65, industry: 70 }
+        ];
+
+        // MERIDIAN Dimension Data
+        const meridianData = [
+            { name: "PAQ (Portfolio Access Quality)", score: 81.3, weight: 0.30, contribution: 24.4 },
+            { name: "EARG (Evidence Access Readiness)", score: 72.8, weight: 0.25, contribution: 18.2 },
+            { name: "CA (Commercial Access)", score: 78.8, weight: 0.25, contribution: 19.7 },
+            { name: "CDT (Capability Development)", score: 68.8, weight: 0.10, contribution: 6.9 },
+            { name: "AGQ (Access Governance Quality)", score: 82.8, weight: 0.10, contribution: 8.3 }
+        ];
+
+        // Kill Zone Data
+        const killZoneData = [
+            { name: "Elecsys Alzheimer's Assay", atRisk: 810, classification: "Kill Zone", intervention: "Yes", owner: "Head of Access" },
+            { name: "Navify Clinical Support", atRisk: 300, classification: "High Watch", intervention: "Monitoring", owner: "Market Access Lead" },
+            { name: "Cobas SARS-CoV-2 Test", atRisk: 120, classification: "Monitor", intervention: "No", owner: "Access PMO" }
+        ];
+
+        let currentFilter = "all";
+        let statusChart, priorityChart, agonRadarChart;
+
+        function showPage(pageName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active-page'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            document.getElementById(`${pageName}-page`).classList.add('active-page');
+            document.getElementById(`nav-${pageName}`).classList.add('active');
+            if (pageName === 'dashboard') updateCharts();
+            if (pageName === 'inventory') renderInventoryTable();
+        }
+
+        function filterStatus(status) {
+            currentFilter = status;
+            document.querySelectorAll('#inventory-page .filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            renderInventoryTable();
+        }
+
+        function renderInventoryTable() {
+            let filtered = currentFilter === 'all' ? inventoryData : inventoryData.filter(i => i.status === currentFilter);
+            const tbody = document.getElementById('inventoryTableBody');
+            tbody.innerHTML = '';
+            filtered.forEach(item => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = `<strong>${item.id}</strong>`;
+                row.insertCell(1).innerHTML = item.layer;
+                row.insertCell(2).innerHTML = item.module;
+                row.insertCell(3).innerHTML = item.element;
+                row.insertCell(4).innerHTML = `<span class="status-badge status-${item.status.replace(/ /g, '-')}">${item.status}</span>`;
+                row.insertCell(5).innerHTML = item.owner;
+                row.insertCell(6).innerHTML = `<span class="priority-badge priority-${item.priority}">${item.priority}</span>`;
+            });
+        }
+
+        function updateCharts() {
+            const statusCounts = { 'Not Started': 45, 'In Progress': 62, 'Released': 12, 'QA': 10 };
+            const priorityCounts = { 'P1': 45, 'P2': 50, 'P3': 34 };
+            const agonValues = agonData.map(d => d.roche);
+
+            if (statusChart) statusChart.destroy();
+            statusChart = new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: { labels: Object.keys(statusCounts), datasets: [{ data: Object.values(statusCounts), backgroundColor: ['#94a3b8', '#fbbf24', '#10b981', '#3b82f6'] }] }
+            });
+
+            if (priorityChart) priorityChart.destroy();
+            priorityChart = new Chart(document.getElementById('priorityChart'), {
+                type: 'bar',
+                data: { labels: Object.keys(priorityCounts), datasets: [{ label: 'Count', data: Object.values(priorityCounts), backgroundColor: '#3b82f6' }] }
+            });
+
+            if (agonRadarChart) agonRadarChart.destroy();
+            agonRadarChart = new Chart(document.getElementById('agonRadarChart'), {
+                type: 'radar',
+                data: { labels: agonData.map(d => d.domain), datasets: [{ label: 'Roche', data: agonValues, borderColor: '#0a3d62', backgroundColor: 'rgba(10,61,98,0.2)' }] },
+                options: { scales: { r: { min: 0, max: 100 } } }
+            });
+        }
+
+        function loadNPV() {
+            const tbody = document.getElementById('npvTableBody');
+            tbody.innerHTML = '';
+            npvAssets.forEach(a => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = `<strong>${a.name}</strong>`;
+                row.insertCell(1).innerHTML = a.therapy;
+                row.insertCell(2).innerHTML = `€${a.gross}M`;
+                row.insertCell(3).innerHTML = `€${a.weighted}M`;
+                row.insertCell(4).innerHTML = `<span style="color:${a.atRisk > 100 ? 'red' : 'orange'}">€${a.atRisk}M</span>`;
+                row.insertCell(5).innerHTML = `<span class="status-badge">${a.status}</span>`;
+            });
+        }
+
+        function loadAGON() {
+            const tbody = document.getElementById('agonTableBody');
+            tbody.innerHTML = '';
+            agonData.forEach(d => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = d.domain;
+                row.insertCell(1).innerHTML = `<strong>${d.roche}</strong>`;
+                row.insertCell(2).innerHTML = d.abbott;
+                row.insertCell(3).innerHTML = d.siemens;
+                row.insertCell(4).innerHTML = d.industry;
+            });
+        }
+
+        function loadMERIDIAN() {
+            const tbody = document.getElementById('meridianTableBody');
+            tbody.innerHTML = '';
+            meridianData.forEach(d => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = d.name;
+                row.insertCell(1).innerHTML = d.score;
+                row.insertCell(2).innerHTML = `${d.weight * 100}%`;
+                row.insertCell(3).innerHTML = `<strong>${d.contribution}</strong>`;
+            });
+        }
+
+        function loadKillZone() {
+            const tbody = document.getElementById('killZoneTableBody');
+            tbody.innerHTML = '';
+            killZoneData.forEach(k => {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerHTML = `<strong>${k.name}</strong>`;
+                row.insertCell(1).innerHTML = `<span style="color:${k.atRisk > 100 ? 'red' : 'orange'}">€${k.atRisk}M</span>`;
+                row.insertCell(2).innerHTML = `<span class="status-badge" style="background:${k.classification === 'Kill Zone' ? '#fee2e2' : '#fef3c7'}">${k.classification}</span>`;
+                row.insertCell(3).innerHTML = k.intervention;
+                row.insertCell(4).innerHTML = k.owner;
+            });
+        }
+
+        // Initialize everything
+        renderInventoryTable();
+        updateCharts();
+        loadNPV();
+        loadAGON();
+        loadMERIDIAN();
+        loadKillZone();
+    </script>
+</body>
+</html>
